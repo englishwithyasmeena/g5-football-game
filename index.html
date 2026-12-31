@@ -487,17 +487,32 @@ function fire(tx,ty){
   var saved = inside && Math.abs(tx - keeperAbs) < 50;
   var type = inside ? (saved?'save':'goal') : 'miss';
 
-  ball.style.transition='transform .45s cubic-bezier(.25,.8,.4,1)';
-  ball.style.transform='translate(calc(-50% + '+(tx-SHOT.sx)+'px), '+(ty-SHOT.sy)+'px) scale(0.42)';
+  // ١) الكورة بتوصل خط المرمى
+  var lineY = g.b - 10;
+  var lineX = Math.max(g.l+20, Math.min(g.r-20, tx));
+  if(type==='miss'){ lineX = (tx < g.cx) ? (g.l-12) : (g.r+12); }
+  ball.style.transition='transform .26s ease-out';
+  ball.style.transform='translate(calc(-50% + '+(lineX-SHOT.sx)+'px), '+(lineY-SHOT.sy)+'px) scale(0.5)';
 
-  if(saved){
-    setTimeout(function(){
-      ball.style.transform='translate(calc(-50% + '+(keeperAbs-SHOT.sx)+'px), '+(g.b-18-SHOT.sy)+'px) scale(0.46)';
-      keeper.style.transform='translate(calc(-50% + '+SHOT.keeperX+'px), 0) scale(1.06)';
-    }, 280);
-  }
+  // ٢) وبعدين تستقر في مكانها النهائي الواضح
+  setTimeout(function(){
+    var fx, fy, sc=0.38;
+    if(type==='goal'){
+      fx = Math.max(g.l+46, Math.min(g.r-46, tx));
+      fy = g.t + g.h*0.52;
+    } else if(type==='save'){
+      fx = keeperAbs;
+      fy = g.t + g.h*0.55;
+      keeper.style.transform='translate(calc(-50% + '+SHOT.keeperX+'px), 0) scale(1.08)';
+    } else {
+      fx = (tx < g.cx) ? (g.l-58) : (g.r+58);
+      fy = g.t + g.h*0.30;
+    }
+    ball.style.transition='transform .32s cubic-bezier(.3,.7,.4,1)';
+    ball.style.transform='translate(calc(-50% + '+(fx-SHOT.sx)+'px), '+(fy-SHOT.sy)+'px) scale('+sc+')';
+  }, 280);
 
-  setTimeout(function(){ resolveShot(type); }, 540);
+  setTimeout(function(){ resolveShot(type); }, 640);
 }
 
 function autoShot(){
