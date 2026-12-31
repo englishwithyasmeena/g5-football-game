@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f7b3f">
+<title>لعبة الكورة — خامس ابتدائي</title>
+<style>
+:root{
+ --bg:#fdf6ec; --card:#ffffff; --ink:#2b2b3a; --muted:#7b7b8f;
+ --brand:#ff7a59; --brand2:#ffb703; --ok:#2bb673; --bad:#e8505b;
+ --pitch1:#17a355; --pitch2:#0f8a46; --line:#ffffff;
+ --r:22px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+ font-family:"Segoe UI","Tahoma","Noto Naskh Arabic",Arial,sans-serif;
+ background:
+  radial-gradient(1200px 600px at 100% 0%, #ffe9d6 0%, transparent 55%),
+  radial-gradient(900px 500px at 0% 100%, #dff3ff 0%, transparent 55%),
+  var(--bg);
+ color:var(--ink); min-height:100vh; font-size:18px; line-height:1.6;
+}
+#app{max-width:720px;margin:0 auto;padding:14px 14px 48px}
+.screen{display:none}
+.screen.on{display:block;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h1{font-size:26px;margin:6px 0 4px;line-height:1.35}
+h2{font-size:21px;margin:0 0 10px}
+p{margin:6px 0}
+.sub{color:var(--muted);font-size:16px}
+.card{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:0 6px 22px rgba(43,43,58,.08);margin:12px 0}
+.btn{
+ display:block;width:100%;border:0;border-radius:16px;padding:16px 18px;font-size:20px;font-weight:700;
+ font-family:inherit;cursor:pointer;background:linear-gradient(180deg,#ffb703,#f89c00);color:#3a2600;
+ box-shadow:0 4px 0 #d98a00;transition:transform .06s, box-shadow .06s;margin-top:10px;
+}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #d98a00}
+.btn.primary{background:linear-gradient(180deg,#1cb45f,#12994f);color:#fff;box-shadow:0 4px 0 #0b6f39}
+.btn.primary:active{box-shadow:0 2px 0 #0b6f39}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid #eee;box-shadow:none}
+.btn.small{font-size:17px;padding:12px 14px}
+.btn:disabled{opacity:.45;box-shadow:none;transform:none;cursor:default}
+label{display:block;font-weight:700;margin:14px 0 8px}
+input{
+ width:100%;border:2px solid #e9e3d9;border-radius:16px;padding:14px 16px;font-size:20px;font-family:inherit;
+ background:#fffdf9;color:var(--ink);outline:none
+}
+input:focus{border-color:var(--brand)}
+.pill{display:inline-block;background:#fff2ec;color:#b3400f;border-radius:999px;padding:6px 14px;font-weight:800;font-size:16px}
+.pill.green{background:#e8f8ee;color:#0b6f39}
+.row{display:flex;gap:10px;align-items:center}
+.spacer{flex:1}
+
+/* ===== hero ===== */
+.hero{position:relative;border-radius:24px;overflow:hidden;margin:6px 0 12px;
+ background:linear-gradient(160deg,#17a355,#0b6f39);padding:18px 16px 20px;color:#fff;text-align:center;
+ box-shadow:0 10px 26px rgba(11,111,57,.28)}
+.hero:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 26px,transparent 26px 52px)}
+.hero>*{position:relative}
+.hero .ball-big{font-size:58px;line-height:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.hero h1{color:#fff;margin:8px 0 2px;font-size:27px}
+.hero .sub{color:#d9f5e4}
+
+/* ===== rules ===== */
+.rules{list-style:none;padding:0;margin:0}
+.rules li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed #f0eadd;font-size:17px}
+.rules li:last-child{border-bottom:0}
+.rules .ic{font-size:20px;flex:0 0 26px;text-align:center}
+
+/* ===== hud ===== */
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.stat{background:#fff;border-radius:16px;padding:8px 6px;text-align:center;box-shadow:0 4px 14px rgba(43,43,58,.07)}
+.stat .n{font-size:22px;font-weight:900;line-height:1.15}
+.stat .l{font-size:13px;color:var(--muted);font-weight:700}
+.stat.goals .n{color:#0b6f39}
+.stat.pts .n{color:#c2410c}
+.stat.wrong .n{color:#c81e3a}
+.stat.saved .n{color:#2d6bd8}
+.bar{height:12px;background:#efe7da;border-radius:999px;overflow:hidden;margin:6px 0 4px}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1cb45f,#ffb703);transition:width .3s}
+.qmeta{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--muted);font-weight:700}
+.target{font-size:15px;font-weight:800;color:#0b6f39;background:#e8f8ee;border-radius:12px;padding:7px 12px;margin-top:8px;text-align:center}
+
+/* ===== question ===== */
+.qcard{background:#fff;border-radius:24px;padding:18px 16px;box-shadow:0 8px 26px rgba(43,43,58,.10);margin-top:12px}
+.qemoji{font-size:64px;text-align:center;line-height:1.1;margin:2px 0 8px;min-height:10px}
+.qtext{font-size:21px;font-weight:800;text-align:center;margin:6px 0 14px;line-height:1.6}
+.opts{display:grid;grid-template-columns:1fr;gap:10px}
+.opt{
+ width:100%;text-align:right;border:2px solid #ece5d8;background:#fffdf9;border-radius:16px;
+ padding:14px 16px;font-size:19px;font-weight:700;font-family:inherit;color:var(--ink);cursor:pointer;
+ display:flex;gap:10px;align-items:center;transition:transform .06s, background .15s, border-color .15s
+}
+.opt:active{transform:scale(.99)}
+.opt .k{flex:0 0 30px;height:30px;border-radius:9px;background:#f3ecdf;color:#8a7c63;display:grid;place-items:center;font-size:15px;font-weight:900}
+.opt .t{flex:1}
+.opt.ok{background:#e8f8ee;border-color:#2bb673}
+.opt.ok .k{background:#2bb673;color:#fff}
+.opt.no{background:#fdeaea;border-color:#e8505b}
+.opt.no .k{background:#e8505b;color:#fff}
+.opt:disabled{cursor:default}
+.fb{min-height:28px;text-align:center;font-weight:800;font-size:17px;margin-top:10px}
+.fb.ok{color:#0b6f39}
+.fb.no{color:#c81e3a}
+
+/* ===== shot overlay ===== */
+#shot{position:fixed;inset:0;background:rgba(12,32,20,.55);display:none;z-index:50;padding:16px;backdrop-filter:blur(2px)}
+#shot.on{display:flex;align-items:center;justify-content:center}
+.shotwrap{width:100%;max-width:560px;background:#0b3d24;border-radius:26px;padding:12px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.pitch{position:relative;height:340px;border-radius:18px;overflow:hidden;
+ background:repeating-linear-gradient(90deg,var(--pitch1) 0 42px,var(--pitch2) 42px 84px)}
+.pitch:after{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.18),transparent 60%)}
+.goal{position:absolute;top:26px;left:50%;transform:translateX(-50%);width:74%;height:120px;
+ border:9px solid #fff;border-bottom:0;border-radius:8px 8px 0 0;box-shadow:0 0 0 4px rgba(255,255,255,.25) inset}
+.net{position:absolute;inset:0;background:
+ repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 14px),
+ repeating-linear-gradient(0deg,rgba(255,255,255,.55) 0 1px,transparent 1px 14px);opacity:.65}
+.keeper{position:absolute;top:58px;left:50%;transform:translateX(-50%);font-size:40px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3));will-change:transform}
+.ball{position:absolute;bottom:26px;left:50%;font-size:46px;line-height:1;transform:translate(-50%,0) scale(1);
+ transition:transform .72s cubic-bezier(.3,.7,.4,1), opacity .3s;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+.spot{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:70px;height:14px;border-radius:50%;background:rgba(0,0,0,.18);filter:blur(2px)}
+.pitch{touch-action:none;cursor:grab}
+.pitch:active{cursor:grabbing}
+.aim{position:absolute;height:5px;background:linear-gradient(90deg,rgba(255,255,255,.2),rgba(255,255,255,.9));border-radius:3px;transform-origin:0 50%;display:none;pointer-events:none;z-index:3}
+.tgt{position:absolute;width:24px;height:24px;border:3px solid #ffd166;border-radius:50%;transform:translate(-50%,-50%);display:none;pointer-events:none;box-shadow:0 0 14px rgba(255,209,102,.85);z-index:3}
+.hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);color:#fff;font-weight:800;font-size:15px;background:rgba(0,0,0,.38);padding:6px 14px;border-radius:999px;transition:opacity .3s;z-index:4;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.shotmsg{margin-top:10px;text-align:center;color:#fff;font-weight:900;font-size:23px;min-height:34px}
+.shotsub{margin-top:2px;text-align:center;color:#cdebd8;font-weight:700;font-size:15px;min-height:22px}
+.shot-ok{color:#8bf0b3}
+.shot-no{color:#ffb3b3}
+
+/* ===== result ===== */
+.reshead{text-align:center;padding:6px 0 2px}
+.reshead .medal{font-size:64px;line-height:1.1}
+.reshead h2{margin:6px 0 2px;font-size:24px}
+.bignum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.bignum div{background:#fff;border-radius:16px;padding:12px 6px;text-align:center;box-shadow:0 4px 14px rgba(43,43,58,.07)}
+.bignum b{display:block;font-size:26px;line-height:1.2}
+.bignum span{font-size:13px;color:var(--muted);font-weight:700}
+.tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:17px}
+.tbl td{padding:9px 6px;border-bottom:1px dashed #f0eadd}
+.tbl td:last-child{text-align:left;font-weight:800}
+.winbox{border-radius:18px;padding:14px;text-align:center;font-weight:900;font-size:20px;margin-top:12px}
+.winbox.win{background:#e8f8ee;color:#0b6f39}
+.winbox.near{background:#fff6e0;color:#a35b00}
+.winbox.lose{background:#fdeaea;color:#c81e3a}
+.note{font-size:15px;color:var(--muted);text-align:center;margin-top:10px}
+.note.err{color:#c81e3a;font-weight:700}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#2b2b3a;color:#fff;
+ padding:12px 18px;border-radius:14px;font-weight:800;opacity:0;transition:.25s;z-index:99;max-width:90%;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:380px){.qtext{font-size:19px}.opt{font-size:17px}.stat .n{font-size:19px}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== البداية ===== -->
+  <section class="screen on" id="s-start">
+    <div class="hero">
+      <div class="ball-big">⚽</div>
+      <h1>لعبة الكورة</h1>
+      <p class="sub">الصف الخامس الابتدائي · الترم الأول · الإنجليزي</p>
+    </div>
+    <div class="card">
+      <label for="name">اسم اللاعب</label>
+      <input id="name" type="text" placeholder="اكتب اسمك" autocomplete="off" maxlength="30">
+      <button class="btn primary" id="go">ابدأ المباراة ⚽</button>
+      <p class="sub" style="text-align:center;margin-top:10px">جولة لوحدك — <span id="roundlen">١٠٠</span> سؤال</p>
+    </div>
+    <div class="card">
+      <h2>إزاي تلعب؟</h2>
+      <ul class="rules">
+        <li><span class="ic">📚</span><span>أسئلة من المنهج كامل: قواعد وكلمات وصور.</span></li>
+        <li><span class="ic">✅</span><span>كل إجابة صح = شوطة على المرمى، وأنت اللي تصوّبها بإيدك.</span></li>
+        <li><span class="ic">⚽</span><span>لو جت جون، نقطة الجون بتمسح غلطة واحدة من سجلك.</span></li>
+        <li><span class="ic">🚫</span><span>الإجابة الغلط مالهاش شوط خالص — بنكمّل على السؤال اللي بعده.</span></li>
+        <li><span class="ic">🏆</span><span>الفوز لو نسبتك <span id="winpct">٦٠</span>٪ أو أكتر.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===== اللعب ===== -->
+  <section class="screen" id="s-play">
+    <div class="hud">
+      <div class="stat goals"><div class="n" id="h-goals">٠</div><div class="l">جونات ⚽</div></div>
+      <div class="stat pts"><div class="n" id="h-pts">٠</div><div class="l">نقاط 🎯</div></div>
+      <div class="stat wrong"><div class="n" id="h-wrong">٠</div><div class="l">غلط ❌</div></div>
+      <div class="stat saved"><div class="n" id="h-saved">٠</div><div class="l">نقطة محفوظة 🎟️</div></div>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="qmeta"><span id="qnum"></span><span id="pname"></span></div>
+    <div class="target" id="target"></div>
+    <div class="qcard">
+      <div class="qemoji" id="qemoji">⚽</div>
+      <div class="qtext" id="qtext"></div>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb"></div>
+    </div>
+  </section>
+
+  <!-- ===== النتيجة ===== -->
+  <section class="screen" id="s-result">
+    <div class="card">
+      <div class="reshead">
+        <div class="medal" id="r-medal">🏆</div>
+        <h2 id="r-title">خلصت المباراة!</h2>
+        <p class="sub" id="r-name"></p>
+      </div>
+      <div class="winbox" id="r-win"></div>
+      <div class="bignum">
+        <div><b id="r-goals">٠</b><span>جونات</span></div>
+        <div><b id="r-pts">٠</b><span>نقاط</span></div>
+        <div><b id="r-pct">٠٪</b><span>النسبة</span></div>
+      </div>
+      <table class="tbl">
+        <tr><td>إجابات صح</td><td id="r-correct"></td></tr>
+        <tr><td>إجابات غلط</td><td id="r-wrong"></td></tr>
+        <tr><td>غلطات اتمسحت بالجونات</td><td id="r-erased"></td></tr>
+        <tr><td>عدد الأسئلة</td><td id="r-total"></td></tr>
+        <tr><td>الوقت</td><td id="r-time"></td></tr>
+      </table>
+      <button class="btn primary" id="again">العب من جديد 🔄</button>
+      <button class="btn" id="wa">أرسل النتيجة على واتساب 💬</button>
+      <button class="btn ghost" id="copy">انسخ النتيجة 📋</button>
+      <p class="note" id="r-note"></p>
+    </div>
+  </section>
+</div>
+
+<!-- ===== مشهد الشوط ===== -->
+<div id="shot">
+  <div class="shotwrap">
+    <div class="pitch">
+      <div class="goal"><div class="net"></div></div>
+      <div class="keeper" id="keeper">🧤</div>
+      <div class="spot"></div>
+      <div class="aim" id="aim"></div>
+      <div class="tgt" id="tgt"></div>
+      <div class="ball" id="ball">⚽</div>
+      <div class="hint" id="hint"></div>
+    </div>
+    <div class="shotmsg" id="shotmsg"></div>
+    <div class="shotsub" id="shotsub"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var BANK = [{"i":"w1","u":"welcome","k":"m","e":"🎒","q":"ما معنى كلمة prepare ؟","o":["يرسم","ينام","يجهّز","يشتري"],"a":2},{"i":"w2","u":"welcome","k":"m","e":"🐌","q":"ما معنى كلمة snail ؟","o":["أسد","قوس قزح","تقويم","حلزون"],"a":3},{"i":"w3","u":"welcome","k":"p","e":"🏔️","q":"الكلمة المناسبة للصورة هي","o":["snail","mountain","rainbow","calendar"],"a":1},{"i":"w4","u":"welcome","k":"p","e":"🦁","q":"الكلمة المناسبة للصورة هي","o":["time","comic book","lion","snail"],"a":2},{"i":"w5","u":"welcome","k":"p","e":"🌈","q":"الكلمة المناسبة للصورة هي","o":["calendar","rainbow","mountain","month"],"a":1},{"i":"w6","u":"welcome","k":"p","e":"📅","q":"الكلمة المناسبة للصورة هي","o":["date","year","calendar","comic book"],"a":2},{"i":"w7","u":"welcome","k":"w","e":"⏳","q":"الكلمة الإنجليزية التي تعني «كم المدة» هي","o":["how many","how much","how old","how long"],"a":3},{"i":"w8","u":"welcome","k":"m","e":"⏰","q":"ما معنى كلمة late ؟","o":["طويل","متأخر","متعب","مبكر"],"a":1},{"i":"w9","u":"welcome","k":"m","e":"🌅","q":"ما معنى كلمة early ؟","o":["متأخر","متعب","مبكر","سنة"],"a":2},{"i":"w10","u":"welcome","k":"m","e":"📆","q":"ما معنى كلمة date ؟","o":["تقويم","وقت","شهر","تاريخ"],"a":3},{"i":"w11","u":"welcome","k":"m","e":"🕰️","q":"ما معنى كلمة ago ؟","o":["دائمًا","منذ","الآن","لاحقًا"],"a":1},{"i":"w12","u":"welcome","k":"m","e":"😴","q":"ما معنى كلمة tired ؟","o":["مبكر","متأخر","طويل","متعب"],"a":3},{"i":"w13","u":"welcome","k":"m","e":"📏","q":"ما معنى كلمة tall ؟","o":["سريع","متعب","طويل","قصير"],"a":2},{"i":"w14","u":"welcome","k":"g","e":"1️⃣","q":"أول شهر في السنة هو","o":["March","December","January","July"],"a":2},{"i":"w15","u":"welcome","k":"g","e":"🌸","q":"الشهر الذي يجي بعد April هو","o":["June","August","July","May"],"a":3},{"i":"w16","u":"welcome","k":"g","e":"🔢","q":"السنة فيها ___ شهر.","o":["twelve","ten","seven","twenty"],"a":0},{"i":"u1_1","u":"u1","k":"m","e":"🤝","q":"ما معنى كلمة friendly ؟","o":["ودود","مهم","صاخب","محظوظ"],"a":0},{"i":"u1_2","u":"u1","k":"m","e":"🌟","q":"ما معنى كلمة excellent ؟","o":["خاص","ممتاز","ضخم","مضحك"],"a":1},{"i":"u1_3","u":"u1","k":"m","e":"🐘","q":"ما معنى كلمة enormous ؟","o":["خاص","ضخم","مضحك","رائع"],"a":1},{"i":"u1_4","u":"u1","k":"p","e":"🐘","q":"الكلمة المناسبة للصورة هي","o":["tidy","funny","lucky","enormous"],"a":3},{"i":"u1_5","u":"u1","k":"m","e":"😲","q":"ما معنى كلمة amazing ؟","o":["مدهش","صاخب","مهم","متأخر"],"a":0},{"i":"u1_6","u":"u1","k":"m","e":"💐","q":"ما معنى كلمة lovely ؟","o":["بغيض","جميل، لطيف","غير عادي","فوضوي"],"a":1},{"i":"u1_7","u":"u1","k":"w","e":"📚","q":"الكلمة الإنجليزية التي تعني «مشوّق، ممتع» هي","o":["special","important","popular","interesting"],"a":3},{"i":"u1_8","u":"u1","k":"m","e":"📢","q":"ما معنى كلمة noisy ؟","o":["ودود","صاخب","محظوظ","هادئ"],"a":1},{"i":"u1_9","u":"u1","k":"m","e":"🤩","q":"ما معنى كلمة excited ؟","o":["فارغ","متحمّس","متعب","مهم"],"a":1},{"i":"u1_10","u":"u1","k":"m","e":"🎁","q":"ما معنى كلمة special ؟","o":["سيئ","شائع","صاخب","خاص"],"a":3},{"i":"u1_11","u":"u1","k":"m","e":"❤️","q":"ما معنى كلمة popular ؟","o":["شائع، محبوب","خاص","غير ودود","ضخم"],"a":0},{"i":"u1_12","u":"u1","k":"m","e":"😖","q":"ما معنى كلمة horrible ؟","o":["سيئ، بغيض","رائع","ممتع","محظوظ"],"a":0},{"i":"u1_13","u":"u1","k":"m","e":"🎉","q":"ما معنى كلمة wonderful ؟","o":["صاخب","فوضوي","مهم","رائع"],"a":3},{"i":"u1_14","u":"u1","k":"w","e":"🎨","q":"الكلمة الإنجليزية التي تعني «يستمتع بـ» هي","o":["ride","enjoy","prepare","design"],"a":1},{"i":"u1_15","u":"u1","k":"w","e":"🍀","q":"الكلمة الإنجليزية التي تعني «محظوظ» هي","o":["tidy","unlucky","noisy","lucky"],"a":3},{"i":"u1_16","u":"u1","k":"op","e":"🧺","q":"ما عكس كلمة tidy ؟","o":["messy","friendly","lucky","special"],"a":0},{"i":"u1_17","u":"u1","k":"op","e":"🍀","q":"ما عكس كلمة lucky ؟","o":["lovely","friendly","unlucky","popular"],"a":2},{"i":"u1_18","u":"u1","k":"op","e":"🤝","q":"ما عكس كلمة friendly ؟","o":["funny","tidy","unfriendly","important"],"a":2},{"i":"u1_19","u":"u1","k":"op","e":"","q":"ما عكس كلمة kind ؟","o":["unusual","excellent","unkind","amazing"],"a":2},{"i":"u2_1","u":"u2","k":"m","e":"🏠","q":"ما معنى كلمة basement ؟","o":["مدخل","زاوية","قبو","رف"],"a":2},{"i":"u2_2","u":"u2","k":"w","e":"🚪","q":"الكلمة الإنجليزية التي تعني «مدخل» هي","o":["entrance","corner","gate","front"],"a":0},{"i":"u2_3","u":"u2","k":"p","e":"🔑","q":"الكلمة المناسبة للصورة هي","o":["shelf","gate","screen","key"],"a":3},{"i":"u2_4","u":"u2","k":"m","e":"📐","q":"ما معنى كلمة architect ؟","o":["مهندس معماري","طيار","نادل","مدير"],"a":0},{"i":"u2_5","u":"u2","k":"w","e":"🗺️","q":"الكلمة الإنجليزية التي تعني «تخطيط» هي","o":["layout","materials","measurements","design"],"a":0},{"i":"u2_6","u":"u2","k":"p","e":"📱","q":"الكلمة المناسبة للصورة هي","o":["phone","key","screen","oven"],"a":0},{"i":"u2_7","u":"u2","k":"m","e":"📏","q":"ما معنى كلمة measurements ؟","o":["أثاث","تصميم","قياسات","مواد"],"a":2},{"i":"u2_8","u":"u2","k":"m","e":"🧱","q":"ما معنى كلمة materials ؟","o":["فرن","مدخل","مواد","قياسات"],"a":2},{"i":"u2_9","u":"u2","k":"w","e":"🛋️","q":"الكلمة الإنجليزية التي تعني «وسادة» هي","o":["corner","screen","cushion","shelf"],"a":2},{"i":"u2_10","u":"u2","k":"m","e":"📦","q":"ما معنى كلمة empty ؟","o":["فارغ","بارد","واسع","ممتلئ"],"a":0},{"i":"u2_11","u":"u2","k":"m","e":"🔄","q":"ما معنى كلمة instead ؟","o":["في الحقيقة","لاحقًا","أمام","بدلًا من ذلك"],"a":3},{"i":"u2_12","u":"u2","k":"m","e":"⏰","q":"ما معنى كلمة later ؟","o":["لاحقًا","منذ","آخر","فارغ"],"a":0},{"i":"u2_13","u":"u2","k":"w","e":"📚","q":"الكلمة الإنجليزية التي تعني «رف» هي","o":["corner","shelf","gate","cushion"],"a":1},{"i":"u2_14","u":"u2","k":"m","e":"🧊","q":"أين نحفظ الطعام باردًا؟","o":["fridge","oven","shelf","gate"],"a":0},{"i":"u2_15","u":"u2","k":"w","e":"🚧","q":"الكلمة الإنجليزية التي تعني «بوابة» هي","o":["gate","front","corner","screen"],"a":0},{"i":"u2_16","u":"u2","k":"m","e":"📐","q":"ما معنى كلمة corner ؟","o":["مواد","قياسات","مدخل","زاوية"],"a":3},{"i":"u2_17","u":"u2","k":"m","e":"🔥","q":"أي جهاز نخبز فيه الكيك؟","o":["fridge","screen","phone","oven"],"a":3},{"i":"u2_18","u":"u2","k":"m","e":"📶","q":"ما معنى كلمة Wi-Fi ؟","o":["قياسات","إنترنت بدون سلك","مدخل","مفتاح"],"a":1},{"i":"u2_19","u":"u2","k":"m","e":"💡","q":"ما معنى كلمة actually ؟","o":["لاحقًا","أمام","بدلًا من ذلك","في الحقيقة"],"a":3},{"i":"u2_20","u":"u2","k":"w","e":"🖥️","q":"الكلمة الإنجليزية التي تعني «شاشة» هي","o":["shelf","gate","layout","screen"],"a":3},{"i":"u2_21","u":"u2","k":"m","e":"➡️","q":"ما معنى كلمة front ؟","o":["زاوية","رف","خلف","أمام"],"a":3},{"i":"u2_22","u":"u2","k":"m","e":"➕","q":"ما معنى كلمة else ؟","o":["لاحقًا","فارغ","مهم","آخر"],"a":3},{"i":"u3_1","u":"u3","k":"m","e":"✈️","q":"من يقود الطيارة؟","o":["pilot","manager","waiter","driver"],"a":0},{"i":"u3_2","u":"u3","k":"m","e":"🔧","q":"من يصلح السيارات؟","o":["mechanic","pilot","journalist","singer"],"a":0},{"i":"u3_3","u":"u3","k":"m","e":"📰","q":"من يكتب الأخبار وينقلها؟","o":["artist","waiter","journalist","driver"],"a":2},{"i":"u3_4","u":"u3","k":"p","e":"📷","q":"من صاحب هذه المهنة؟","o":["photographer","pilot","singer","waiter"],"a":0},{"i":"u3_5","u":"u3","k":"p","e":"🎤","q":"من صاحب هذه المهنة؟","o":["manager","singer","artist","driver"],"a":1},{"i":"u3_6","u":"u3","k":"p","e":"🏭","q":"الكلمة المناسبة للصورة هي","o":["office","gallery","factory","airport"],"a":2},{"i":"u3_7","u":"u3","k":"p","e":"🛫","q":"الكلمة المناسبة للصورة هي","o":["office","airport","factory","stage"],"a":1},{"i":"u3_8","u":"u3","k":"p","e":"🎭","q":"أين يقف المغني ليغني؟","o":["office","gallery","factory","stage"],"a":3},{"i":"u3_9","u":"u3","k":"m","e":"👗","q":"من يصمم الملابس؟","o":["waiter","fashion designer","mechanic","architect"],"a":1},{"i":"u3_10","u":"u3","k":"m","e":"🖼️","q":"ما معنى كلمة gallery ؟","o":["مصنع","صالة عرض","مطار","مكتب"],"a":1},{"i":"u3_11","u":"u3","k":"w","e":"💼","q":"الكلمة الإنجليزية التي تعني «وظيفة» هي","o":["job","work","news","meeting"],"a":0},{"i":"u3_12","u":"u3","k":"m","e":"👥","q":"ما معنى كلمة meeting ؟","o":["مطار","اجتماع","مسرح","أخبار"],"a":1},{"i":"u3_13","u":"u3","k":"m","e":"🍽️","q":"من يجيب الأكل في المطعم؟","o":["pilot","waiter","artist","mechanic"],"a":1},{"i":"u3_14","u":"u3","k":"m","e":"🏢","q":"ما معنى كلمة office ؟","o":["صالة عرض","مطار","مكتب","مصنع"],"a":2},{"i":"u3_15","u":"u3","k":"m","e":"👔","q":"ما معنى كلمة manager ؟","o":["سائق","صحفي","مدير","نادل"],"a":2},{"i":"u3_16","u":"u3","k":"m","e":"🎨","q":"ما معنى كلمة artist ؟","o":["طيار","فنان","ممثل","ميكانيكي"],"a":1},{"i":"u3_17","u":"u3","k":"m","e":"🧳","q":"من يخدم المسافرين في الطيارة؟","o":["manager","driver","waiter","flight attendant"],"a":3},{"i":"u3_18","u":"u3","k":"p","e":"🚗","q":"من صاحب هذه المهنة؟","o":["artist","pilot","driver","singer"],"a":2},{"i":"u3_19","u":"u3","k":"m","e":"📺","q":"ما معنى كلمة news ؟","o":["أخبار","اجتماع","وظيفة","مسرح"],"a":0},{"i":"u3_20","u":"u3","k":"m","e":"🏭","q":"ما معنى كلمة factory ؟","o":["مطار","صالة عرض","مصنع","مكتب"],"a":2},{"i":"u4_1","u":"u4","k":"p","e":"🍪","q":"الكلمة المناسبة للصورة هي","o":["honey","butter","sugar","cookies"],"a":3},{"i":"u4_2","u":"u4","k":"p","e":"🍯","q":"الكلمة المناسبة للصورة هي","o":["flour","honey","sugar","butter"],"a":1},{"i":"u4_3","u":"u4","k":"p","e":"🧈","q":"الكلمة المناسبة للصورة هي","o":["honey","butter","yogurt","dough"],"a":1},{"i":"u4_4","u":"u4","k":"w","e":"🌾","q":"الكلمة الإنجليزية التي تعني «طحين» هي","o":["flour","sugar","butter","honey"],"a":0},{"i":"u4_5","u":"u4","k":"m","e":"📖","q":"ما معنى كلمة recipe ؟","o":["رائحة","وجبة خفيفة","مكوّنات","وصفة"],"a":3},{"i":"u4_6","u":"u4","k":"m","e":"🥣","q":"ما معنى كلمة ingredients ؟","o":["وصفة","مكوّنات","إضافة علوية","عجين"],"a":1},{"i":"u4_7","u":"u4","k":"m","e":"🔥","q":"ماذا نفعل بالفرن قبل الخبز؟","o":["mix","fetch","preheat","pour"],"a":2},{"i":"u4_8","u":"u4","k":"w","e":"🥄","q":"الكلمة الإنجليزية التي تعني «يخلط» هي","o":["cut","stir","mix","roll"],"a":2},{"i":"u4_9","u":"u4","k":"w","e":"🥛","q":"الكلمة الإنجليزية التي تعني «يسكب» هي","o":["fetch","pour","mix","measure"],"a":1},{"i":"u4_10","u":"u4","k":"m","e":"✅","q":"ما معنى كلمة enough ؟","o":["حلو","لذيذ","كافٍ","فارغ"],"a":2},{"i":"u4_11","u":"u4","k":"m","e":"🍩","q":"ما معنى كلمة dough ؟","o":["سكر","طحين","زبدة","عجين"],"a":3},{"i":"u4_12","u":"u4","k":"w","e":"🔪","q":"الكلمة الإنجليزية التي تعني «يقطع» هي","o":["cut","stir","taste","roll"],"a":0},{"i":"u4_13","u":"u4","k":"w","e":"🍿","q":"الكلمة الإنجليزية التي تعني «وجبة خفيفة» هي","o":["recipe","smell","snack","topping"],"a":2},{"i":"u4_14","u":"u4","k":"m","e":"😋","q":"ما معنى كلمة taste ؟","o":["يشمّ","يسكب","يقيس","يتذوّق"],"a":3},{"i":"u4_15","u":"u4","k":"m","e":"🍓","q":"ما معنى كلمة topping ؟","o":["وصفة","إضافة علوية","رائحة","مكوّنات"],"a":1},{"i":"u4_16","u":"u4","k":"m","e":"🍽️","q":"ما معنى كلمة countertop ؟","o":["ثلاجة","رف","سطح المطبخ","فرن"],"a":2},{"i":"u4_17","u":"u4","k":"w","e":"📏","q":"الكلمة الإنجليزية التي تعني «يقيس» هي","o":["pour","measure","bake","mix"],"a":1},{"i":"u4_18","u":"u4","k":"m","e":"👃","q":"ما معنى كلمة smell (اسم)؟","o":["رائحة","لون","طعم","صوت"],"a":0},{"i":"u4_19","u":"u4","k":"w","e":"🥄","q":"الكلمة الإنجليزية التي تعني «يحرّك بالملعقة» هي","o":["roll","fetch","stir","cut"],"a":2},{"i":"u4_20","u":"u4","k":"w","e":"🥐","q":"الكلمة الإنجليزية التي تعني «يفرد، يلف» هي","o":["roll","pour","measure","taste"],"a":0},{"i":"u4_21","u":"u4","k":"w","e":"🫗","q":"الكلمة الإنجليزية التي تعني «يجلب» هي","o":["preheat","fetch","mix","bake"],"a":1},{"i":"u4_22","u":"u4","k":"m","e":"🥛","q":"ما معنى كلمة yogurt ؟","o":["عسل","سكر","زبدة","زبادي"],"a":3},{"i":"u4_23","u":"u4","k":"m","e":"🍬","q":"ما معنى كلمة sugar ؟","o":["طحين","زبدة","عسل","سكر"],"a":3},{"i":"u4_24","u":"u4","k":"m","e":"🎂","q":"ماذا نفعل بالكيك في الفرن؟","o":["pour","bake","cut","fetch"],"a":1},{"i":"g1","u":"gram","k":"g","e":"","q":" ___ classes do you have on Wednesdays? (نسأل عن عدد) ","o":["How much","How old","How long","How many"],"a":3},{"i":"g2","u":"gram","k":"g","e":"","q":" How many classes ___ you have on Wednesdays? ","o":["does","are","did","do"],"a":3},{"i":"g3","u":"gram","k":"g","e":"","q":" ___ does it take to get there? (نسأل عن مدة) ","o":["How old","How much","How long","How many"],"a":2},{"i":"g4","u":"gram","k":"g","e":"","q":" The English lesson is forty-five minutes. هذا جواب على سؤال بـ","o":["How old","How many","What","How long"],"a":3},{"i":"g5","u":"gram","k":"g","e":"","q":" He didn't ___ to school on Sunday. ","o":["goes","went","going","go"],"a":3},{"i":"g6","u":"gram","k":"g","e":"","q":" They ___ a butterfly in the park. ","o":["see","saw","seeing","sees"],"a":1},{"i":"g7","u":"gram","k":"g","e":"","q":" What ___ you eat? ","o":["did","are","do","does"],"a":0},{"i":"g8","u":"gram","k":"g","e":"","q":" Last week I ___ to an adventure park. ","o":["went","going","goes","go"],"a":0},{"i":"g9","u":"gram","k":"g","e":"","q":" Tang ___ up at eight o'clock. ","o":["wakes","woke","waking","wake"],"a":1},{"i":"g10","u":"gram","k":"g","e":"","q":" He is the ___ student. ","o":["taller","tall","tallest","most tall"],"a":2},{"i":"g11","u":"gram","k":"g","e":"","q":" This is the ___ difficult class for me. ","o":["much","most","more","many"],"a":1},{"i":"g12","u":"gram","k":"g","e":"","q":" This isn't the ___ classroom in the school. ","o":["bigger","biggest","most big","big"],"a":1},{"i":"g13","u":"gram","k":"g","e":"","q":" good في التفضيل تصير","o":["the best","the better","the most good","the goodest"],"a":0},{"i":"g14","u":"gram","k":"g","e":"","q":" She ___ landscape yesterday. ","o":["paints","paint","painting","painted"],"a":3},{"i":"g15","u":"gram","k":"g","e":"","q":" She ___ wonderful pictures. (عادة تحدث دائمًا) ","o":["painting","paints","paint","painted"],"a":1},{"i":"g16","u":"gram","k":"g","e":"","q":"أي كلمة فعل حالة (state verb)؟","o":["eat","play","love","write"],"a":2},{"i":"g17","u":"gram","k":"g","e":"","q":"أي كلمة فعل حركة (action verb)؟","o":["want","eat","love","need"],"a":1},{"i":"g18","u":"gram","k":"g","e":"","q":" I ___ call her now. (قرار في لحظة الكلام) ","o":["am","have","will","going to"],"a":2},{"i":"g19","u":"gram","k":"g","e":"","q":" We ___ come here again. (نفي will) ","o":["won't","don't","will","didn't"],"a":0},{"i":"g20","u":"gram","k":"g","e":"","q":" She ___ going to come to my house after school. ","o":["is","had","might","has"],"a":0},{"i":"g21","u":"gram","k":"g","e":"","q":" I am ___ to be an artist. ","o":["may","go","will","going"],"a":3},{"i":"g22","u":"gram","k":"g","e":"","q":" I think I ___ be an engineer. (شيء ممكن) ","o":["going","will be","am","may"],"a":3},{"i":"g23","u":"gram","k":"g","e":"","q":" My dad's a pilot, but I ___ do that. (غير محتمل) ","o":["don't","might not","not","won't"],"a":1},{"i":"g24","u":"gram","k":"g","e":"","q":" This is the theater, ___? ","o":["isn't it","aren't it","is it","doesn't it"],"a":0},{"i":"g25","u":"gram","k":"g","e":"","q":" You saw a famous actor here, ___? ","o":["did you","don't you","aren't you","didn't you"],"a":3},{"i":"g26","u":"gram","k":"g","e":"","q":" You aren't a pilot, ___? ","o":["do you","aren't you","isn't it","are you"],"a":3},{"i":"g27","u":"gram","k":"g","e":"","q":" You ___ get your ingredients ready first. (نصيحة) ","o":["had better","may","should","shouldn't"],"a":2},{"i":"g28","u":"gram","k":"g","e":"","q":" We ___ check the recipe again. (تحذير) ","o":["may","should","had better","will"],"a":2},{"i":"g29","u":"gram","k":"g","e":"","q":" You ___ use too much sugar. (نفي النصيحة) ","o":["must","shouldn't","should","had better"],"a":1},{"i":"g30","u":"gram","k":"g","e":"","q":" If it doesn't taste great, I ___ in more salt. ","o":["stir","will stir","stirred","stirring"],"a":0},{"i":"g31","u":"gram","k":"g","e":"","q":" If we don't have sugar, we ___ honey. ","o":["used","using","will use","use"],"a":3},{"i":"g32","u":"gram","k":"g","e":"","q":" This is a beautiful ___ . (اسم) ","o":["designing","design","designs it","designed"],"a":1},{"i":"g33","u":"gram","k":"g","e":"","q":" He will ___ his dream bedroom. (فعل) ","o":["designer","a design","design","designing"],"a":2},{"i":"w17","u":"welcome","k":"m","e":"📚","q":"ما معنى comic book ؟","o":["تقويم","وقت","قصة مصورة","حلزون"],"a":2},{"i":"w18","u":"welcome","k":"p","e":"📖","q":"الكلمة المناسبة للصورة هي","o":["month","date","calendar","comic book"],"a":3},{"i":"w19","u":"welcome","k":"m","e":"⌛","q":"ما معنى كلمة time ؟","o":["شهر","تاريخ","وقت","سنة"],"a":2},{"i":"w20","u":"welcome","k":"m","e":"🗓️","q":"ما معنى كلمة month ؟","o":["أسبوع","شهر","سنة","يوم"],"a":1},{"i":"w21","u":"welcome","k":"m","e":"📅","q":"ما معنى كلمة year ؟","o":["شهر","وقت","تاريخ","سنة"],"a":3},{"i":"w22","u":"welcome","k":"g","e":"🍂","q":"الشهر اللي يجي بعد September هو","o":["August","November","December","October"],"a":3},{"i":"w23","u":"welcome","k":"g","e":"🎄","q":"آخر شهر في السنة هو","o":["January","November","June","December"],"a":3},{"i":"w24","u":"welcome","k":"g","e":"☀️","q":"الشهر اللي يجي بعد May هو","o":["June","July","August","April"],"a":0},{"i":"w25","u":"welcome","k":"g","e":"🍁","q":"الشهر اللي قبل November هو","o":["October","September","August","December"],"a":0},{"i":"w26","u":"welcome","k":"m","e":"⏪","q":" We moved here two years ___ . ","o":["ago","early","else","late"],"a":0},{"i":"u1_20","u":"u1","k":"m","e":"🚲","q":"ما معنى كلمة ride ؟","o":["يستمتع","يقطع","يجهّز","يركب"],"a":3},{"i":"u1_21","u":"u1","k":"m","e":"🧦","q":"ما معنى كلمة untidy ؟","o":["مرتب","محظوظ","ودود","غير مرتب"],"a":3},{"i":"u1_22","u":"u1","k":"m","e":"❓","q":"ما معنى كلمة unusual ؟","o":["صاخب","مهم","غير عادي","ممتاز"],"a":2},{"i":"u1_23","u":"u1","k":"m","e":"😠","q":"ما معنى كلمة unkind ؟","o":["مضحك","ودود","رائع","غير طيب"],"a":3},{"i":"u1_24","u":"u1","k":"m","e":"🛏️","q":"ما معنى كلمة messy ؟","o":["فوضوي","مرتب","خاص","مدهش"],"a":0},{"i":"u1_25","u":"u1","k":"p","e":"📚","q":"الكلمة المناسبة للصورة هي","o":["noisy","interesting","late","tired"],"a":1},{"i":"u1_26","u":"u1","k":"m","e":"👩‍🏫","q":" My teacher is ___ . (طيّبة وبتعاملنا بلطف) ","o":["unlucky","friendly","untidy","noisy"],"a":1},{"i":"u1_27","u":"u1","k":"m","e":"💯","q":" Your work is ___ . (أحسن من الجيد) ","o":["excellent","unusual","empty","horrible"],"a":0},{"i":"u1_28","u":"u1","k":"m","e":"🐘","q":" The elephant is ___ . ","o":["tidy","early","special","enormous"],"a":3},{"i":"u1_29","u":"u1","k":"m","e":"📢","q":" The class is ___ . (فيه صوت عالي) ","o":["popular","lovely","lucky","noisy"],"a":3},{"i":"u2_23","u":"u2","k":"m","e":"📐","q":"ما معنى كلمة design (اسم)؟","o":["قياسات","مواد","تصميم","مفتاح"],"a":2},{"i":"u2_24","u":"u2","k":"m","e":"⏱️","q":"ما معنى كلمة take في: The trip takes an hour ؟","o":["يخبز","يأخذ شيء بيده","يفتح","يستغرق وقتًا"],"a":3},{"i":"u2_25","u":"u2","k":"p","e":"🖥️","q":"الكلمة المناسبة للصورة هي","o":["shelf","screen","gate","cushion"],"a":1},{"i":"u2_26","u":"u2","k":"m","e":"🚪","q":"المكان اللي ندخل منه البيت هو","o":["shelf","basement","entrance","corner"],"a":2},{"i":"u2_27","u":"u2","k":"m","e":"📦","q":" The room is ___ . (ما فيه شيء) ","o":["full","tidy","empty","noisy"],"a":2},{"i":"u2_28","u":"u2","k":"m","e":"➕","q":" Do you need anything ___ ? ","o":["later","instead","else","empty"],"a":2},{"i":"u2_29","u":"u2","k":"m","e":"🍵","q":" I want tea ___ . (بدل القهوة) ","o":["instead","else","later","ago"],"a":0},{"i":"u2_30","u":"u2","k":"m","e":"⏰","q":" I will call you ___ . (بعد شوي) ","o":["instead","early","later","ago"],"a":2},{"i":"u2_31","u":"u2","k":"m","e":"🏗️","q":"من يصمم البيت؟","o":["waiter","architect","pilot","mechanic"],"a":1},{"i":"u2_32","u":"u2","k":"m","e":"📚","q":" The books are on the ___ . ","o":["screen","corner","gate","shelf"],"a":3},{"i":"u3_21","u":"u3","k":"m","e":"🎬","q":"من يمثل في فيلم؟","o":["waiter","driver","pilot","actor"],"a":3},{"i":"u3_22","u":"u3","k":"m","e":"💼","q":"من يدير تجارة أو شركة؟","o":["artist","singer","businessman","mechanic"],"a":2},{"i":"u3_23","u":"u3","k":"m","e":"🛠️","q":"من يبني ويصلح الأشياء؟","o":["actor","journalist","waiter","engineer"],"a":3},{"i":"u3_24","u":"u3","k":"m","e":"🔨","q":"ما معنى كلمة work ؟","o":["اجتماع","عمل","أخبار","وظيفة"],"a":1},{"i":"u3_25","u":"u3","k":"p","e":"🏢","q":"الكلمة المناسبة للصورة هي","o":["airport","factory","office","stage"],"a":2},{"i":"u3_26","u":"u3","k":"p","e":"🖼️","q":"الكلمة المناسبة للصورة هي","o":["factory","gallery","meeting","office"],"a":1},{"i":"u3_27","u":"u3","k":"m","e":"🍽️","q":" The ___ brings food. ","o":["pilot","artist","mechanic","waiter"],"a":3},{"i":"u3_28","u":"u3","k":"m","e":"🎤","q":" The ___ has a nice voice. ","o":["singer","manager","driver","journalist"],"a":0},{"i":"u3_29","u":"u3","k":"m","e":"📷","q":" The ___ takes photos. ","o":["pilot","photographer","mechanic","waiter"],"a":1},{"i":"u3_30","u":"u3","k":"m","e":"✈️","q":" The ___ flies planes. ","o":["manager","driver","singer","pilot"],"a":3},{"i":"u4_25","u":"u4","k":"m","e":"🔥","q":" ___ the oven. (قبل ما نخبز) ","o":["Cut","Preheat","Pour","Fetch"],"a":1},{"i":"u4_26","u":"u4","k":"m","e":"🥚","q":" ___ the eggs. (نجمع المكونات مع بعض) ","o":["Taste","Roll","Mix","Measure"],"a":2},{"i":"u4_27","u":"u4","k":"m","e":"🥛","q":" ___ the milk. (نعرف الكمية) ","o":["Cut","Taste","Bake","Measure"],"a":3},{"i":"u4_28","u":"u4","k":"m","e":"🥄","q":" ___ the sauce. (نحركها بالملعقة) ","o":["Preheat","Fetch","Pour","Stir"],"a":3},{"i":"u4_29","u":"u4","k":"m","e":"🥐","q":" ___ the dough. (نفرده) ","o":["Cut","Mix","Taste","Roll"],"a":3},{"i":"u4_30","u":"u4","k":"m","e":"🍲","q":" ___ the soup. (نجرب الطعم) ","o":["Taste","Fetch","Measure","Pour"],"a":0},{"i":"u4_31","u":"u4","k":"m","e":"💧","q":" ___ me some water. (جيب لي) ","o":["Stir","Roll","Bake","Fetch"],"a":3},{"i":"u4_32","u":"u4","k":"m","e":"🔪","q":" ___ the apple. (بالسكين) ","o":["Pour","Mix","Taste","Cut"],"a":3},{"i":"u4_33","u":"u4","k":"p","e":"🥛","q":"الكلمة المناسبة للصورة هي","o":["sugar","yogurt","flour","butter"],"a":1},{"i":"u4_34","u":"u4","k":"p","e":"🍞","q":"الكلمة المناسبة للصورة هي","o":["fetch","cut","bake","pour"],"a":2},{"i":"u4_35","u":"u4","k":"m","e":"🍽️","q":" The cake is on the ___ . (سطح المطبخ) ","o":["countertop","shelf","fridge","oven"],"a":0},{"i":"u4_36","u":"u4","k":"m","e":"📖","q":" Read the ___ . (خطوات عمل الأكل) ","o":["topping","recipe","snack","smell"],"a":1},{"i":"u4_37","u":"u4","k":"m","e":"🥣","q":" We have all the ___ . (الأشياء اللي نحتاجها) ","o":["ingredients","measurements","materials","toppings"],"a":0},{"i":"u4_38","u":"u4","k":"m","e":"✅","q":" We have ___ food. (الكمية تكفي) ","o":["empty","noisy","late","enough"],"a":3},{"i":"u4_39","u":"u4","k":"m","e":"🍩","q":" The ___ is soft. (طحين مع ماء) ","o":["honey","butter","sugar","dough"],"a":3},{"i":"g34","u":"gram","k":"g","e":"","q":" Did you eat breakfast? — Yes, I ___ . ","o":["did","am","do","was"],"a":0},{"i":"g35","u":"gram","k":"g","e":"","q":" I didn't drink apple juice. هذه الجملة في","o":["المستقبل","المضارع المستمر","الماضي البسيط","المضارع البسيط"],"a":2},{"i":"g36","u":"gram","k":"g","e":"","q":" small في التفضيل تصير","o":["the most smallest","smaller","the most small","the smallest"],"a":3},{"i":"g37","u":"gram","k":"g","e":"","q":" beautiful في التفضيل تصير","o":["the beautifulest","the more beautiful","beautifuler","the most beautiful"],"a":3},{"i":"g38","u":"gram","k":"g","e":"","q":" bad في التفضيل تصير","o":["the worst","the most bad","the baddest","the worse"],"a":0},{"i":"g39","u":"gram","k":"g","e":"","q":" I go nearly every day. هذه الجملة في","o":["المضارع البسيط","المستقبل","الماضي البسيط","الشرط الصفري"],"a":0},{"i":"g40","u":"gram","k":"g","e":"","q":" My team ___ last Saturday. (ماضي win) ","o":["win","winning","wins","won"],"a":3},{"i":"g41","u":"gram","k":"g","e":"","q":" I ___ watch movies on Mondays. (نفي المضارع) ","o":["am not","didn't","don't","won't"],"a":2},{"i":"g42","u":"gram","k":"g","e":"","q":" I didn't watch the movie because I ___ busy. ","o":["were","is","am","was"],"a":3},{"i":"g43","u":"gram","k":"g","e":"","q":" She doesn't ___ noisy places. ","o":["liking","likes","liked","like"],"a":3},{"i":"g44","u":"gram","k":"g","e":"","q":" My cousin is ___ there now. (فعل حركة) ","o":["know","playing","love","want"],"a":1},{"i":"g45","u":"gram","k":"g","e":"","q":" Will you be here tomorrow? — Yes, I think I ___ . ","o":["going","do","will","am"],"a":2},{"i":"g46","u":"gram","k":"g","e":"","q":" Are we going to watch a movie this evening? هذا سؤال بـ","o":["be going to","do","did","will"],"a":0},{"i":"g47","u":"gram","k":"g","e":"","q":" She ___ become an engineer. (غير محتمل) ","o":["may not","is","might","will be"],"a":2},{"i":"g48","u":"gram","k":"g","e":"","q":" Your uncle is an engineer, ___? ","o":["aren't he","is he","doesn't he","isn't he"],"a":3},{"i":"g49","u":"gram","k":"g","e":"","q":" You haven't managed a team before, ___? ","o":["have you","did you","do you","haven't you"],"a":0},{"i":"g50","u":"gram","k":"g","e":"","q":" We can hope, ___? ","o":["can we","don't we","can't we","aren't we"],"a":2},{"i":"g51","u":"gram","k":"g","e":"","q":" We ___ turn the oven on. (نصيحة) ","o":["may not","had better not","shouldn't","should"],"a":3},{"i":"g52","u":"gram","k":"g","e":"","q":" You had better ___ make a mess! ","o":["no","not","don't","won't"],"a":1},{"i":"g53","u":"gram","k":"g","e":"","q":" Should I use eggs in the mixture? — Yes, you ___ . ","o":["should","are","do","will"],"a":0},{"i":"g54","u":"gram","k":"g","e":"","q":" We add more water ___ the sauce is too thick. ","o":["so","because","if","but"],"a":2},{"i":"g55","u":"gram","k":"g","e":"","q":" What do you add if the sauce is too thick? ","o":["We use honey","We bake a cake","We add more salt","We add more water"],"a":3},{"i":"g56","u":"gram","k":"g","e":"","q":" ___ sugar if you want a sweet snack. ","o":["Adds","Adding","Add","Will add"],"a":2},{"i":"g57","u":"gram","k":"g","e":"","q":" There are three TV ___ in my house. (اسم جمع) ","o":["screened","screen","screening","screens"],"a":3},{"i":"g58","u":"gram","k":"g","e":"","q":" You can ___ me. (فعل) ","o":["called","call","a call","calling"],"a":1},{"i":"g59","u":"gram","k":"g","e":"","q":" There was a shelf in the ___ . ","o":["cornering","corner","cornered","corners"],"a":1},{"i":"g60","u":"gram","k":"g","e":"","q":" How long does it take to get there? — About two ___ . ","o":["minutes","bikes","classes","books"],"a":0},{"i":"w27","u":"welcome","k":"m","e":"👋","q":"ما معنى كلمة welcome ؟","o":["سؤال","هدية","وداع","ترحيب"],"a":3},{"i":"w28","u":"welcome","k":"m","e":"🔁","q":"ما معنى كلمة again ؟","o":["بسرعة","دائمًا","أبدًا","مرة أخرى"],"a":3},{"i":"w29","u":"welcome","k":"w","e":"🗓️","q":"الكلمة الإنجليزية التي تعني «أسبوع» هي","o":["year","day","week","month"],"a":2},{"i":"w30","u":"welcome","k":"g","e":"📅","q":"أول يوم في الأسبوع الدراسي في السعودية هو","o":["Sunday","Friday","Saturday","Monday"],"a":0},{"i":"w31","u":"welcome","k":"g","e":"🎂","q":"السؤال الصحيح للسؤال عن العمر هو","o":["How old are you?","How many are you?","How much are you?","How long are you?"],"a":0},{"i":"u1_30","u":"u1","k":"m","e":"🧹","q":"ما معنى كلمة tidy ؟","o":["مهم","فوضوي","صاخب","مرتب"],"a":3},{"i":"u1_31","u":"u1","k":"m","e":"😂","q":"ما معنى كلمة funny ؟","o":["خجول","مضحك","متعب","غاضب"],"a":1},{"i":"u1_32","u":"u1","k":"m","e":"⭐","q":"ما معنى كلمة important ؟","o":["سريع","تافه","فارغ","مهم"],"a":3},{"i":"u1_33","u":"u1","k":"w","e":"🙅","q":"الكلمة الإنجليزية التي تعني «غير ودود» هي","o":["friendly","unfriendly","unkind","unlucky"],"a":1},{"i":"u1_34","u":"u1","k":"op","e":"🐜","q":"ما عكس كلمة enormous ؟","o":["tall","tiny","huge","big"],"a":1},{"i":"u1_35","u":"u1","k":"g","e":"⚽","q":" I enjoy ___ football. ","o":["plays","played","playing","play"],"a":2},{"i":"u1_36","u":"u1","k":"p","e":"🎸","q":"الكلمة المناسبة للصورة هي","o":["guitar","piano","drum","flute"],"a":0},{"i":"u1_37","u":"u1","k":"p","e":"🎨","q":"الكلمة المناسبة للصورة هي","o":["painting","cooking","reading","swimming"],"a":0},{"i":"u1_38","u":"u1","k":"p","e":"📮","q":"الكلمة المناسبة للصورة هي","o":["coins","stamps","cards","books"],"a":1},{"i":"u1_39","u":"u1","k":"m","e":"🧩","q":"ما معنى كلمة hobby ؟","o":["هواية","لعبة","وظيفة","درس"],"a":0},{"i":"u2_33","u":"u2","k":"m","e":"🪟","q":"ما معنى كلمة window ؟","o":["باب","سقف","حائط","نافذة"],"a":3},{"i":"u2_34","u":"u2","k":"m","e":"🚪","q":"ما معنى كلمة door ؟","o":["أرضية","نافذة","سلّم","باب"],"a":3},{"i":"u2_35","u":"u2","k":"m","e":"🪜","q":"ما معنى كلمة stairs ؟","o":["سلالم","رف","سقف","زاوية"],"a":0},{"i":"u2_36","u":"u2","k":"w","e":"🏠","q":"الكلمة الإنجليزية التي تعني «سقف» هي","o":["wall","roof","floor","gate"],"a":1},{"i":"u2_37","u":"u2","k":"w","e":"🧱","q":"الكلمة الإنجليزية التي تعني «حائط» هي","o":["shelf","corner","wall","roof"],"a":2},{"i":"u2_38","u":"u2","k":"m","e":"🛏️","q":"الكلمة المناسبة للصورة هي","o":["bathroom","bedroom","garden","kitchen"],"a":1},{"i":"u2_39","u":"u2","k":"p","e":"🚿","q":"الكلمة المناسبة للصورة هي","o":["garage","bedroom","bathroom","office"],"a":2},{"i":"u2_40","u":"u2","k":"p","e":"🍳","q":"الكلمة المناسبة للصورة هي","o":["bedroom","kitchen","stage","gallery"],"a":1},{"i":"u2_41","u":"u2","k":"g","e":"🛋️","q":" There is a sofa ___ the living room. ","o":["of","on","at","in"],"a":3},{"i":"u2_42","u":"u2","k":"m","e":"🏡","q":"ما معنى كلمة garden ؟","o":["مدخل","حديقة","قبو","مطبخ"],"a":1},{"i":"u3_31","u":"u3","k":"m","e":"👩‍⚕️","q":"ما معنى كلمة nurse ؟","o":["ممرضة","نادل","طيّار","مهندس"],"a":0},{"i":"u3_32","u":"u3","k":"m","e":"🦷","q":"ما معنى كلمة dentist ؟","o":["صيدلي","ممرضة","طبيب عيون","طبيب أسنان"],"a":3},{"i":"u3_33","u":"u3","k":"m","e":"🌾","q":"ما معنى كلمة farmer ؟","o":["طيّار","صحفي","مزارع","سائق"],"a":2},{"i":"u3_34","u":"u3","k":"w","e":"🩺","q":"الكلمة الإنجليزية التي تعني «طبيب» هي","o":["dentist","designer","driver","doctor"],"a":3},{"i":"u3_35","u":"u3","k":"w","e":"🚓","q":"الكلمة الإنجليزية التي تعني «شرطي» هي","o":["police officer","pilot","firefighter","waiter"],"a":0},{"i":"u3_36","u":"u3","k":"m","e":"🚒","q":"من يطفئ الحرائق؟","o":["waiter","firefighter","farmer","singer"],"a":1},{"i":"u3_37","u":"u3","k":"m","e":"🏥","q":"من يعالج المرضى؟","o":["artist","mechanic","doctor","driver"],"a":2},{"i":"u3_38","u":"u3","k":"p","e":"👮","q":"الكلمة المناسبة للصورة هي","o":["police officer","farmer","chef","dentist"],"a":0},{"i":"u3_39","u":"u3","k":"p","e":"🧑‍🍳","q":"الكلمة المناسبة للصورة هي","o":["driver","waiter","pilot","chef"],"a":3},{"i":"u3_40","u":"u3","k":"m","e":"💼","q":"ما معنى كلمة salary ؟","o":["اجتماع","راتب","وظيفة","أخبار"],"a":1},{"i":"u4_40","u":"u4","k":"m","e":"🥣","q":"ما معنى كلمة bowl ؟","o":["ملعقة","شوكة","كوب","وعاء، طبق عميق"],"a":3},{"i":"u4_41","u":"u4","k":"m","e":"🥄","q":"ما معنى كلمة spoon ؟","o":["قدر","ملعقة","سكين","شوكة"],"a":1},{"i":"u4_42","u":"u4","k":"m","e":"🧂","q":"ما معنى كلمة salt ؟","o":["سكر","فلفل","ملح","عسل"],"a":2},{"i":"u4_43","u":"u4","k":"m","e":"🔥","q":"ما معنى كلمة oven ؟","o":["ثلاجة","مقلاة","وعاء","فرن"],"a":3},{"i":"u4_44","u":"u4","k":"w","e":"🍳","q":"الكلمة الإنجليزية التي تعني «مقلاة» هي","o":["spoon","pot","bowl","pan"],"a":3},{"i":"u4_45","u":"u4","k":"w","e":"🧊","q":"الكلمة الإنجليزية التي تعني «ثلاجة» هي","o":["fridge","countertop","pan","oven"],"a":0},{"i":"u4_46","u":"u4","k":"m","e":"🍲","q":"ما معنى كلمة pot ؟","o":["كوب","قدر","ملعقة","طبق"],"a":1},{"i":"u4_47","u":"u4","k":"m","e":"🧂","q":"ما معنى كلمة pepper ؟","o":["سكر","ملح","طحين","فلفل"],"a":3},{"i":"u4_48","u":"u4","k":"g","e":"🥛","q":" ___ the flour into the bowl. (نضع الطحين في الوعاء) ","o":["Pour","Taste","Roll","Preheat"],"a":0},{"i":"u4_49","u":"u4","k":"m","e":"⏲️","q":"ما معنى كلمة minute ؟","o":["يوم","دقيقة","ثانية","ساعة"],"a":1},{"i":"g61","u":"gram","k":"g","e":"🏫","q":" She ___ to school every day. ","o":["went","go","going","goes"],"a":3},{"i":"g62","u":"gram","k":"g","e":"⚽","q":" They ___ playing football now. ","o":["are","am","is","was"],"a":0},{"i":"g63","u":"gram","k":"g","e":"📝","q":" I ___ my homework yesterday. ","o":["does","did","doing","do"],"a":1},{"i":"g64","u":"gram","k":"g","e":"📏","q":" He is ___ than his brother. (tall) ","o":["tall","most tall","taller","tallest"],"a":2},{"i":"g65","u":"gram","k":"g","e":"📚","q":" This is the ___ book in the library. (good) ","o":["goodest","most good","best","better"],"a":2},{"i":"g66","u":"gram","k":"g","e":"🍎","q":" ___ you like apples? ","o":["Do","Are","Did","Does"],"a":0},{"i":"g67","u":"gram","k":"g","e":"🏞️","q":" We ___ go to the park tomorrow. (خطة) ","o":["did","was","will","are going to"],"a":3},{"i":"g68","u":"gram","k":"g","e":"🐱","q":" There ___ two cats in the garden. ","o":["was","are","is","am"],"a":1},{"i":"g69","u":"gram","k":"g","e":"📖","q":" There ___ a book on the desk. ","o":["were","are","is","be"],"a":2},{"i":"g70","u":"gram","k":"g","e":"📺","q":" My sister ___ TV every evening. ","o":["watches","watching","watch","watched"],"a":0},{"i":"g71","u":"gram","k":"g","e":"🍊","q":" I have ___ orange. ","o":["the","two","an","a"],"a":2},{"i":"g72","u":"gram","k":"g","e":"🗣️","q":" He doesn't ___ English. ","o":["speaking","speaks","spoke","speak"],"a":3},{"i":"g73","u":"gram","k":"g","e":"❓","q":" Where ___ you go last week? ","o":["are","did","was","do"],"a":1},{"i":"g74","u":"gram","k":"g","e":"🐟","q":" She ___ not like fish. ","o":["is","does","are","do"],"a":1},{"i":"r1","u":"read","k":"r","e":"📖","q":" Sara is ten years old. She lives in Jeddah. She likes reading comic books. — كم عمر سارة؟ ","o":["twelve","ten","nine","eleven"],"a":1},{"i":"r2","u":"read","k":"r","e":"📖","q":" Sara is ten years old. She lives in Jeddah. She likes reading comic books. — أين تعيش سارة؟ ","o":["Riyadh","Jeddah","Cairo","Abha"],"a":1},{"i":"r3","u":"read","k":"r","e":"📖","q":" Sara is ten years old. She lives in Jeddah. She likes reading comic books. — ماذا تحب سارة؟ ","o":["reading comic books","cooking","painting","playing football"],"a":0},{"i":"r4","u":"read","k":"r","e":"📖","q":" Ali is an architect. He designs houses. He works in an office. — ما وظيفة علي؟ ","o":["pilot","farmer","waiter","architect"],"a":3},{"i":"r5","u":"read","k":"r","e":"📖","q":" Ali is an architect. He designs houses. He works in an office. — أين يعمل علي؟ ","o":["in a factory","at an airport","in an office","on a stage"],"a":2},{"i":"r6","u":"read","k":"r","e":"🎂","q":" We need flour, sugar and butter to make a cake. — ما المكوّنات المطلوبة؟ ","o":["honey, salt and water","milk, tea and bread","yogurt, eggs and rice","flour, sugar and butter"],"a":3}];
+</script>
+<script>
+(function(){
+'use strict';
+
+/* ================= الإعدادات — من هنا ================= */
+var CFG = {
+  ROUND: 100,            // عدد أسئلة الجولة (عدّلها لو حبيت جولة أقصر)
+  WIN_PCT: 60,           // نسبة الفوز
+  API: 'https://script.google.com/macros/s/AKfycbxX7nu0mXzOEO4cUCJdH-a2ggsQHCEfyP0__wbpupaaI1rpx7zlcZg28Th3Eun7Zx7h/exec',    // سيرفر Apps Script
+  WHATSAPP: '201120130883'
+};
+
+/* ================= أدوات ================= */
+function $(id){ return document.getElementById(id); }
+function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+function shuffle(a){
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function show(id){
+  var s=document.querySelectorAll('.screen');
+  for(var i=0;i<s.length;i++) s[i].classList.remove('on');
+  $(id).classList.add('on');
+  window.scrollTo(0,0);
+}
+var toastT=null;
+function toast(msg){
+  var t=$('toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastT); toastT=setTimeout(function(){ t.classList.remove('on'); },2200);
+}
+
+/* ================= الحالة ================= */
+var S = {
+  name:'', list:[], idx:0, correct:0, wrong:[], goals:0, saved:0, erased:0,
+  locked:true, startAt:0, endAt:0, logged:false, q:null
+};
+
+/* ================= اختيار الأسئلة ================= */
+function pickQuestions(n){
+  var byUnit={}, units=[];
+  BANK.forEach(function(q){
+    if(!byUnit[q.u]){ byUnit[q.u]=[]; units.push(q.u); }
+    byUnit[q.u].push(q);
+  });
+  units.forEach(function(u){ shuffle(byUnit[u]); });
+  var out=[], used={}, guard=0;
+  while(out.length<n && guard<20000){
+    guard++;
+    var added=false;
+    for(var i=0;i<units.length && out.length<n;i++){
+      var arr=byUnit[units[i]];
+      while(arr.length){
+        var q=arr.pop();
+        if(!used[q.i]){ used[q.i]=1; out.push(q); added=true; break; }
+      }
+    }
+    if(!added) break;
+  }
+  return shuffle(out);
+}
+function prep(q){
+  var pair=[];
+  for(var i=0;i<q.o.length;i++) pair.push([q.o[i], i]);
+  shuffle(pair);
+  var opts=[], a=0;
+  for(var j=0;j<pair.length;j++){ opts.push(pair[j][0]); if(pair[j][1]===q.a) a=j; }
+  return {src:q, opts:opts, a:a};
+}
+
+/* ================= اللعب ================= */
+function startGame(){
+  var n = CFG.ROUND;
+  try{
+    var m = /[?&]n=(\d+)/.exec(location.search);
+    if(m){ var v=parseInt(m[1],10); if(v>=5 && v<=BANK.length) n=v; }
+  }catch(e){}
+  S.list = pickQuestions(n).map(prep);
+  S.idx=0; S.correct=0; S.wrong=[]; S.goals=0; S.saved=0; S.erased=0;
+  S.locked=false; S.logged=false; S.startAt=Date.now(); S.endAt=0;
+  $('pname').textContent = S.name;
+  show('s-play');
+  render();
+}
+
+function score(){ return Math.max(0, S.correct - S.wrong.length); }
+function pct(){ return Math.round(score() / S.list.length * 100); }
+
+function hud(){
+  $('h-goals').textContent=ar(S.goals);
+  $('h-pts').textContent=ar(score());
+  $('h-wrong').textContent=ar(S.wrong.length);
+  $('h-saved').textContent=ar(S.saved);
+  var p = S.list.length ? (S.idx / S.list.length * 100) : 0;
+  $('bar').style.width = p + '%';
+  var need = Math.max(0, Math.ceil(CFG.WIN_PCT/100*S.list.length) - score());
+  $('target').textContent = need>0
+    ? 'للفوز: محتاج ' + ar(need) + ' نقطة كمان'
+    : 'أنت في منطقة الفوز 🏆 كمّل كده';
+}
+
+function render(){
+  var cur = S.list[S.idx];
+  if(!cur){ finish(); return; }
+  S.q = cur;
+  S.locked = false;
+  $('fb').textContent=''; $('fb').className='fb';
+  $('qnum').textContent = 'السؤال ' + ar(S.idx+1) + ' من ' + ar(S.list.length);
+  $('qemoji').textContent = cur.src.e || '⚽';
+  $('qtext').textContent = cur.src.q;
+  var box=$('opts'); box.innerHTML='';
+  var letters=['أ','ب','ج','د'];
+  cur.opts.forEach(function(text, i){
+    var b=document.createElement('button');
+    b.className='opt'; b.type='button';
+    b.innerHTML='<span class="k">'+letters[i]+'</span><span class="t"></span>';
+    b.querySelector('.t').textContent = text;
+    b.onclick=function(){ answer(i, b); };
+    box.appendChild(b);
+  });
+  hud();
+}
+
+function markOptions(chosen){
+  var btns=$('opts').children;
+  for(var i=0;i<btns.length;i++){
+    btns[i].disabled=true;
+    if(i===S.q.a) btns[i].classList.add('ok');
+    else if(i===chosen) btns[i].classList.add('no');
+  }
+}
+
+function answer(i, btn){
+  if(S.locked) return;
+  S.locked = true;
+  var right = (i === S.q.a);
+  markOptions(i);
+  if(right){
+    S.correct++;
+    $('fb').className='fb ok';
+    $('fb').textContent='صح! ✅ شوطة على المرمى ⚽';
+    hud();
+    setTimeout(shot, 520);
+  } else {
+    var usedSaved = false;
+    if(S.saved > 0){ S.saved--; usedSaved = true; S.erased++; }
+    else { S.wrong.push(S.q.src); }
+    $('fb').className='fb no';
+    $('fb').textContent = usedSaved
+      ? 'غلط ❌ — بس نقطة الجون المحفوظة مسحت الغلطة دي 🎟️'
+      : 'غلط ❌ — مفيش شوط، بنكمّل على السؤال اللي بعده';
+    hud();
+    setTimeout(next, usedSaved ? 1700 : 1400);
+  }
+}
+
+/* ================= الشوط التفاعلي ================= */
+var SHOT = { on:false, W:0, H:0, sx:0, sy:0, dragging:false, raf:0, t0:0, keeperX:0, aim:null, auto:0 };
+
+function pitchEl(){ return document.querySelector('.pitch'); }
+
+function goalRect(){
+  var pitch=pitchEl(), g=document.querySelector('.goal');
+  var pr=pitch.getBoundingClientRect(), gr=g.getBoundingClientRect();
+  return { l:gr.left-pr.left, r:gr.right-pr.left, t:gr.top-pr.top, b:gr.bottom-pr.top,
+           w:gr.width, h:gr.height, cx:(gr.left+gr.right)/2-pr.left };
+}
+
+function shot(){
+  var pitch=pitchEl(), ball=$('ball'), keeper=$('keeper');
+  $('shotmsg').textContent=''; $('shotmsg').className='shotmsg';
+  $('shotsub').textContent=''; $('shotsub').className='shotsub';
+  $('hint').textContent='اسحب الكورة وسيبها في المكان اللي تصوّب فيه ⚽';
+  $('hint').style.opacity='1';
+  $('shot').classList.add('on');
+  ball.style.transition='none';
+  ball.style.transform='translate(-50%,0) scale(1)';
+  ball.style.opacity='1';
+  keeper.style.transform='translateX(-50%)';
+  $('aim').style.display='none';
+  $('tgt').style.display='none';
+  void ball.offsetWidth;
+
+  var H=pitch.clientHeight, W=pitch.clientWidth;
+  SHOT.on=true; SHOT.W=W; SHOT.H=H; SHOT.sx=W/2; SHOT.sy=H-46;
+  SHOT.dragging=false; SHOT.aim=null; SHOT.keeperX=0;
+  SHOT.t0=performance.now();
+
+  var range = goalRect().w*0.30;
+  cancelAnimationFrame(SHOT.raf);
+  (function tick(t){
+    if(!SHOT.on) return;
+    var p=(t-SHOT.t0)/1000;
+    SHOT.keeperX = Math.sin(p*1.35)*range;
+    keeper.style.transform='translate(calc(-50% + '+SHOT.keeperX+'px), 0)';
+    SHOT.raf=requestAnimationFrame(tick);
+  })(performance.now());
+
+  clearTimeout(SHOT.auto);
+  SHOT.auto=setTimeout(function(){ if(SHOT.on && !SHOT.dragging) autoShot(); }, 22000);
+}
+
+function aimUpdate(x,y){
+  var dx=x-SHOT.sx, dy=y-SHOT.sy;
+  if(dy > -20){ SHOT.aim=null; $('aim').style.display='none'; $('tgt').style.display='none'; return; }
+  var tx=Math.max(14, Math.min(SHOT.W-14, x));
+  var ty=Math.max(18, Math.min(SHOT.H-90, y));
+  SHOT.aim={ x:tx, y:ty };
+  var len=Math.hypot(tx-SHOT.sx, ty-SHOT.sy);
+  var ang=Math.atan2(ty-SHOT.sy, tx-SHOT.sx);
+  var a=$('aim');
+  a.style.display='block';
+  a.style.left=SHOT.sx+'px';
+  a.style.top=SHOT.sy+'px';
+  a.style.width=len+'px';
+  a.style.transform='rotate('+ang+'rad)';
+  var d=$('tgt');
+  d.style.display='block';
+  d.style.left=tx+'px';
+  d.style.top=ty+'px';
+}
+
+function fire(tx,ty){
+  SHOT.on=false;
+  cancelAnimationFrame(SHOT.raf);
+  clearTimeout(SHOT.auto);
+  $('aim').style.display='none';
+  $('tgt').style.display='none';
+  $('hint').style.opacity='0';
+
+  var g=goalRect(), ball=$('ball'), keeper=$('keeper');
+  var inside = (tx > g.l+8 && tx < g.r-8 && ty >= g.t-14 && ty <= g.b+6);
+  var keeperAbs = g.cx + SHOT.keeperX;
+  var saved = inside && Math.abs(tx - keeperAbs) < 50;
+  var type = inside ? (saved?'save':'goal') : 'miss';
+
+  ball.style.transition='transform .45s cubic-bezier(.25,.8,.4,1)';
+  ball.style.transform='translate(calc(-50% + '+(tx-SHOT.sx)+'px), '+(ty-SHOT.sy)+'px) scale(0.42)';
+
+  if(saved){
+    setTimeout(function(){
+      ball.style.transform='translate(calc(-50% + '+(keeperAbs-SHOT.sx)+'px), '+(g.b-18-SHOT.sy)+'px) scale(0.46)';
+      keeper.style.transform='translate(calc(-50% + '+SHOT.keeperX+'px), 0) scale(1.06)';
+    }, 280);
+  }
+
+  setTimeout(function(){ resolveShot(type); }, 540);
+}
+
+function autoShot(){
+  var g=goalRect(), tx, ty=g.b-26;
+  if(Math.random()<0.6){ tx=g.l+40+Math.random()*(g.w-80); }
+  else { tx = (Math.random()<0.5) ? g.l-55 : g.r+55; }
+  fire(tx,ty);
+}
+
+function resolveShot(type){
+  if(type==='goal'){
+    S.goals++;
+    var erasedTxt='';
+    if(S.wrong.length){
+      var gone = S.wrong.pop();
+      S.erased++;
+      erasedTxt = 'الجون مسح غلطة: ' + gone.q;
+    } else {
+      S.saved++;
+      erasedTxt = 'مفيش غلطات تتشال — النقطة محفوظة وهتتشال أول غلطة';
+    }
+    $('shotmsg').className='shotmsg shot-ok';
+    $('shotmsg').textContent='⚽ جووون!';
+    $('shotsub').textContent = erasedTxt;
+  } else if(type==='save'){
+    $('shotmsg').className='shotmsg shot-no';
+    $('shotmsg').textContent='🧤 صدّها الحارس!';
+    $('shotsub').textContent='مفيش نقطة جون المرة دي';
+  } else {
+    $('shotmsg').className='shotmsg shot-no';
+    $('shotmsg').textContent='😅 بره المرمى!';
+    $('shotsub').textContent='الشوطة عدت جانب المرمى';
+  }
+  hud();
+  setTimeout(function(){
+    $('shot').classList.remove('on');
+    next();
+  }, 1750);
+}
+
+/* تحكم السحب باللمس أو الماوس */
+(function(){
+  var pitch=pitchEl();
+  if(!pitch) return;
+  pitch.addEventListener('pointerdown', function(e){
+    if(!SHOT.on) return;
+    SHOT.dragging=true; SHOT.aim=null;
+    try{ pitch.setPointerCapture(e.pointerId); }catch(err){}
+    e.preventDefault();
+  }, {passive:false});
+  pitch.addEventListener('pointermove', function(e){
+    if(!SHOT.on || !SHOT.dragging) return;
+    var pr=pitch.getBoundingClientRect();
+    aimUpdate(e.clientX-pr.left, e.clientY-pr.top);
+    e.preventDefault();
+  }, {passive:false});
+  pitch.addEventListener('pointerup', function(e){
+    if(!SHOT.on || !SHOT.dragging) return;
+    SHOT.dragging=false;
+    if(SHOT.aim) fire(SHOT.aim.x, SHOT.aim.y);
+    e.preventDefault();
+  }, {passive:false});
+  pitch.addEventListener('pointercancel', function(){ SHOT.dragging=false; });
+  pitch.addEventListener('touchmove', function(e){ if(SHOT.on) e.preventDefault(); }, {passive:false});
+})();
+
+function next(){
+  S.idx++;
+  if(S.idx >= S.list.length){ finish(); return; }
+  render();
+}
+
+/* ================= النهاية ================= */
+function finish(){
+  S.endAt = Date.now();
+  var secs = Math.max(1, Math.round((S.endAt - S.startAt)/1000));
+  var p = pct(), sc = score(), total = S.list.length;
+
+  $('r-name').textContent = S.name || 'لاعب';
+  $('r-goals').textContent = ar(S.goals);
+  $('r-pts').textContent = ar(sc);
+  $('r-pct').textContent = ar(p) + '٪';
+  $('r-correct').textContent = ar(S.correct);
+  $('r-wrong').textContent = ar(S.wrong.length);
+  $('r-erased').textContent = ar(S.erased);
+  $('r-total').textContent = ar(total);
+  $('r-time').textContent = ar(Math.floor(secs/60)) + ' د ' + ar(secs%60) + ' ث';
+
+  var box=$('r-win'), medal='🏆', title='خلصت المباراة!';
+  if(p >= 80){ box.className='winbox win'; box.textContent='فوز كبير! أنت نجم الملعب 🏆'; medal='🏆'; title='بطل الملعب!'; }
+  else if(p >= CFG.WIN_PCT){ box.className='winbox win'; box.textContent='مبروك، كسبت المباراة! 🎉'; medal='🥇'; title='فوز!'; }
+  else if(p >= CFG.WIN_PCT-15){ box.className='winbox near'; box.textContent='قريب جدًا من الفوز — جرّب تاني وهتكسب 💪'; medal='🥈'; title='قريب من الفوز'; }
+  else { box.className='winbox lose'; box.textContent='لسه محتاج تدريب — العب تاني وهتفرق ⚽'; medal='🥉'; title='محاولة كويسة'; }
+  $('r-medal').textContent=medal;
+  $('r-title').textContent=title;
+
+  $('r-note').className='note';
+  $('r-note').textContent='جاري تسجيل النتيجة…';
+  show('s-result');
+  logResult(sc, p, secs, total);
+}
+
+function resultText(){
+  var secs = Math.max(1, Math.round(((S.endAt||Date.now()) - S.startAt)/1000));
+  var lines = [];
+  lines.push('نتيجة لعبة الكورة — الصف الخامس الابتدائي ترم أول');
+  lines.push('اللاعب: ' + (S.name||'لاعب'));
+  lines.push('الجونات: ' + S.goals);
+  lines.push('النقاط: ' + score() + ' من ' + S.list.length);
+  lines.push('صح: ' + S.correct + ' — غلط: ' + S.wrong.length);
+  lines.push('النسبة: ' + pct() + '%');
+  lines.push('الوقت: ' + Math.floor(secs/60) + ' د ' + (secs%60) + ' ث');
+  return lines.join('\n');
+}
+
+function logResult(sc, p, secs, total){
+  var note=$('r-note');
+  if(!CFG.API || CFG.API.indexOf('http')!==0){
+    note.className='note err';
+    note.textContent='⚠️ السيرفر مش متظبط — انسخ النتيجة وابعتها.';
+    return;
+  }
+  var payload = {
+    name: S.name||'لاعب',
+    goals: S.goals,
+    score: sc,
+    total: total,
+    correct: S.correct,
+    wrong: S.wrong.length,
+    erased: S.erased,
+    pct: p,
+    seconds: secs
+  };
+  var url = CFG.API + '?api=log&data=' + encodeURIComponent(JSON.stringify(payload));
+  var done=false;
+  var timer=setTimeout(function(){
+    if(done) return;
+    note.className='note err';
+    note.textContent='⚠️ السيرفر ماردش — اضغط «انسخ النتيجة» وابعتها.';
+  }, 12000);
+
+  fetch(url, {method:'GET', mode:'cors'}).then(function(r){ return r.json(); }).then(function(d){
+    done=true; clearTimeout(timer);
+    if(d && (d.ok || d.saved)){
+      note.className='note';
+      note.textContent = (d.mail ? '✅ النتيجة اتسجلت في شيت النتائج واتبعتت على الإيميل.'
+                                 : '✅ النتيجة اتسجلت في شيت النتائج.');
+    } else {
+      note.className='note err';
+      note.textContent='⚠️ النتيجة متسجلتش — اضغط «انسخ النتيجة» وابعتها.';
+    }
+  }).catch(function(){
+    done=true; clearTimeout(timer);
+    note.className='note err';
+    note.textContent='⚠️ مفيش اتصال بالسيرفر — اضغط «انسخ النتيجة» وابعتها.';
+  });
+}
+
+/* ================= أزرار ================= */
+$('go').onclick=function(){
+  var v=($('name').value||'').trim();
+  if(!v){ toast('اكتب اسمك الأول'); $('name').focus(); return; }
+  S.name=v.slice(0,30);
+  startGame();
+};
+$('name').addEventListener('keydown', function(e){ if(e.key==='Enter') $('go').click(); });
+$('again').onclick=function(){ startGame(); };
+$('wa').onclick=function(){
+  var t=encodeURIComponent(resultText());
+  window.open('https://wa.me/' + CFG.WHATSAPP + '?text=' + t, '_blank');
+};
+$('copy').onclick=function(){
+  var t=resultText();
+  function fallback(){
+    var ta=document.createElement('textarea');
+    ta.value=t; ta.style.position='fixed'; ta.style.top='-1000px';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('اتنسخت ✅'); }catch(e){ toast('انسخ النص من الرسالة'); }
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){ toast('اتنسخت ✅'); }).catch(fallback);
+  } else fallback();
+};
+
+$('roundlen').textContent = ar(CFG.ROUND);
+$('winpct').textContent = ar(CFG.WIN_PCT);
+})();
+
+</script>
+</body>
+</html>
